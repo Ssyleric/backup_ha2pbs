@@ -10,7 +10,7 @@ Automate the backup of the Home Assistant OS snapshots to a shared NFS directory
 | Element | Detail |
 |----------------------|----------------------------------|
 | 🏠 Home Assistant OS | IP: `192.168.20.80` |
-| 💻 PBS | IP: `192.168.1.100` |
+| 💻 PBS | IP: `192.168.10.101` |
 | 📂 Target directory | `/mnt/ssd4to/ha/` on PBS |
 | 📁 HA mount point | `/mnt/backup` (mounted through NFS) |
 
@@ -42,7 +42,7 @@ systemctl enable --now nfs-server
 In the HA terminal:
 ```bash
 mkdir -p /mnt/backup
-mount -t nfs 192.168.1.100:/mnt/ssd4to /mnt/backup
+mount -t nfs 192.168.10.101:/mnt/ssd4to /mnt/backup
 ```
 Check with:
 ```bash
