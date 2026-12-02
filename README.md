@@ -1,35 +1,35 @@
-# 📋 README — Sauvegarde Home Assistant vers PBS via NFS
+# 📋 README: Home Assistant backup to PBS through NFS
 
-## 🌟 Objectif
-Automatiser la sauvegarde des snapshots de Home Assistant OS vers un répertoire NFS partagé sur un Proxmox Backup Server (PBS), pour archivage et conservation longue durée.
+## 🌟 Objective
+Automate the backup of the Home Assistant OS snapshots to a shared NFS directory on a Proxmox Backup Server (PBS), for archiving and long-term retention.
 
 ---
 
-## 💪 Composants
+## 💪 Components
 
-| Élément              | Détail                          |
+| Element | Detail |
 |----------------------|----------------------------------|
-| 🏠 Home Assistant OS | IP : `192.168.1.80`              |
-| 💻 PBS               | IP : `192.168.1.100`             |
-| 📂 Répertoire cible  | `/mnt/ssd4to/ha/` sur PBS        |
-| 📁 Point de montage HA | `/mnt/backup` (monté en NFS)     |
+| 🏠 Home Assistant OS | IP: `192.168.20.80` |
+| 💻 PBS | IP: `192.168.1.100` |
+| 📂 Target directory | `/mnt/ssd4to/ha/` on PBS |
+| 📁 HA mount point | `/mnt/backup` (mounted through NFS) |
 
 ---
 
-## 💠 1. Côté PBS : Configuration du partage NFS
+## 💠 1. PBS side: NFS share configuration
 
-### A. Installer le serveur NFS
+### A. Install the NFS server
 ```bash
 apt update
 apt install nfs-kernel-server
 ```
 
-### B. Définir l’export
-Modifier `/etc/exports` :
+### B. Define the export
+Modify `/etc/exports`:
 ```bash
-/mnt/ssd4to 192.168.1.80/32(rw,sync,no_subtree_check,no_root_squash)
+/mnt/ssd4to 192.168.20.80/32(rw,sync,no_subtree_check,no_root_squash)
 ```
-Puis :
+Then:
 ```bash
 exportfs -ra
 systemctl enable --now nfs-server
@@ -37,21 +37,21 @@ systemctl enable --now nfs-server
 
 ---
 
-## 📪 2. Côté Home Assistant : Montage du partage NFS
+## 📪 2. Home Assistant side: mounting the NFS share
 
-Dans le terminal HA :
+In the HA terminal:
 ```bash
 mkdir -p /mnt/backup
 mount -t nfs 192.168.1.100:/mnt/ssd4to /mnt/backup
 ```
-Vérifier avec :
+Check with:
 ```bash
 ls /mnt/backup
 ```
 
 ---
 
-## ♻️ 3. Rotation automatique : garder uniquement les **10 derniers fichiers**
+## ♻️ 3. Automatic rotation: keep only the **last 10 files**
 
 ### Script `cleanup_backups.sh`
 
@@ -61,32 +61,32 @@ cd /mnt/ssd4to/ha || exit 1
 ls -1t *.tar 2>/dev/null | tail -n +11 | xargs -r rm --
 ```
 
-Rendre exécutable :
+Make executable:
 ```bash
 chmod +x /home/scripts/cleanup_backups.sh
 ```
 
-Planification avec cron :
+Scheduling with cron:
 ```bash
 crontab -e
 ```
-Ajouter :
+Add:
 ```bash
 0 4 * * * /home/scripts/cleanup_backups.sh >> /var/log/ha_backup_rotation.log 2>&1
 ```
 
 ---
 
-## ✅ Résultat final
+## ✅ Final result
 
-- Chaque nuit, Home Assistant peut créer un snapshot.
-- Les sauvegardes sont copiées manuellement ou automatiquement vers PBS dans `/mnt/ssd4to/ha/`.
-- Un script garde uniquement les **10 derniers fichiers** pour éviter d'encombrer l'espace disque.
+- Every night, Home Assistant can create a snapshot.
+- The backups are copied manually or automatically to PBS in `/mnt/ssd4to/ha/`.
+- A script keeps only the **last 10 files** to avoid filling the disk space.
 
 ---
 
-# 📊 Notes additionnelles
+# 📊 Additional notes
 
-- Tester le montage NFS à chaque reboot Home Assistant si non persistent.
-- Possibilité d'ajouter une notification Telegram pour confirmer le succès de la sauvegarde.
+- Test the NFS mount at each Home Assistant reboot if it is not persistent.
+- Possibility to add a Telegram notification to confirm the success of the backup.
 
